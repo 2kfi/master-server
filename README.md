@@ -13,11 +13,13 @@ for the fork changes, runtime limits, tests, and release notes.
 Run using Docker:
 
 ```bash
-docker run -p 20810:20810/udp -e AW_STATS_LOCATION=<UTF-8 C-string> alterware/master-server:latest
+docker run -p 20810:20810/udp -e AW_STATS_LOCATION=<UTF-8 C-string> ghcr.io/2kfi/master-server:latest
 ```
 
 When `AW_STATS_LOCATION` points to a host path, mount a writable host directory into the
 container first.
+
+The fork publishes its own multi-architecture image to [GitHub Container Registry](https://github.com/2kfi/master-server/pkgs/container/master-server). Use `ghcr.io/2kfi/master-server:0.0.3` to pin a release or `ghcr.io/2kfi/master-server:latest` for the current build.
 
 The server can also run as a systemd service. An example unit is:
 
@@ -53,8 +55,8 @@ make -C build config=release_amd64 -j"$(nproc)"
 
 The CI workflow installs Premake 5.0.0-beta8 and builds the Linux server before running the loopback
 protocol integration tests. Clang is the preferred compiler for this fork's `gmake2` configuration.
-See [the build workflow](.github/workflows/build.yml) for the supported Windows, Linux, and macOS
-build matrix.
+See [the build workflow](.github/workflows/build.yml) for the supported Windows and Linux
+build matrix. macOS jobs are currently commented out while the macOS runner/build issue is investigated.
 
 ## Tests
 
