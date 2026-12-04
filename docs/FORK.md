@@ -89,3 +89,20 @@ same way.
 The fork keeps upstream's remotes and submodule pins. To update: fetch upstream, merge into
 `rea-fork`, re-run the submodule update and the integration suite. Keep this file's fix table in
 sync so local patches remain visible in diffs.
+
+## Release 0.0.3
+
+The `0.0.3` release follows the merged fork maintenance work on `master`. It includes the
+protocol/server correctness fixes listed above, runtime-configurable server caps, and the
+loopback integration suite. The master branch passed its Linux build and all 12 integration tests
+in GitHub Actions on 2026-12-04. The full build workflow separately exercises Windows x86/x64,
+Linux amd64/arm64, and macOS amd64/arm64.
+
+The release version is kept in the root `RELEASE_VERSION` file. Updating that file on `master`
+causes `.github/workflows/tag-release.yml` to validate the semantic version, create an annotated
+tag, and dispatch `.github/workflows/build.yml` against that tag. The tag build must pass before
+its deployment and Docker jobs can complete. Those publishing steps require the relevant
+`ALTERWARE_MASTER_SERVER_*`, `ALTERWARE_SSH_SERVER_PUBLISH_COMMAND`, and Docker Hub secrets.
+
+A manually cancelled matrix job should be retried and checked before treating the full build matrix
+as green. CI's loopback protocol tests and the release build matrix are separate checks.
