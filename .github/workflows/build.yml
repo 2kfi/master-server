@@ -211,51 +211,52 @@ jobs:
           path: |
             build/bin/${{matrix.arch}}/${{matrix.configuration}}/alterware-master
 
-  build-macos:
-    name: Build macOS
-    runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        configuration:
-          - release
-        arch:
-          - amd64
-          - arm64
-    steps:
-      - name: Check out files
-        uses: actions/checkout@main
-        with:
-          submodules: true
-          fetch-depth: 0
-          lfs: false
+# macOS matrix temporarily disabled; re-enable after the macOS runner/build issue is resolved.
+#   build-macos:
+#     name: Build macOS
+#     runs-on: macos-latest
+#     strategy:
+#       fail-fast: false
+#       matrix:
+#         configuration:
+#           - release
+#         arch:
+#           - amd64
+#           - arm64
+#     steps:
+#       - name: Check out files
+#         uses: actions/checkout@main
+#         with:
+#           submodules: true
+#           fetch-depth: 0
+#           lfs: false
 
-      - name: Install Premake5
-        uses: diamante0018/setup-premake@master
-        with:
-          version: ${{ env.PREMAKE_VERSION }}
+#       - name: Install Premake5
+#         uses: diamante0018/setup-premake@master
+#         with:
+#           version: ${{ env.PREMAKE_VERSION }}
 
-      - name: Generate project files
-        run: premake5 gmake
+#       - name: Generate project files
+#         run: premake5 gmake
 
-      - name: Set up problem matching
-        uses: ammaraskar/gcc-problem-matcher@master
+#       - name: Set up problem matching
+#         uses: ammaraskar/gcc-problem-matcher@master
 
-      - name: Build ${{matrix.arch}} ${{matrix.configuration}} binaries
-        run: |
-          pushd build
-          make config=${{matrix.configuration}}_${{matrix.arch}} -j$(sysctl -n hw.logicalcpu)
+#       - name: Build ${{matrix.arch}} ${{matrix.configuration}} binaries
+#         run: |
+#           pushd build
+#           make config=${{matrix.configuration}}_${{matrix.arch}} -j$(sysctl -n hw.logicalcpu)
 
-      - name: Upload ${{matrix.arch}} ${{matrix.configuration}} binaries
-        uses: actions/upload-artifact@main
-        with:
-          name: macos-${{matrix.arch}}-${{matrix.configuration}}
-          path: |
-            build/bin/${{matrix.arch}}/${{matrix.configuration}}/alterware-master
+#       - name: Upload ${{matrix.arch}} ${{matrix.configuration}} binaries
+#         uses: actions/upload-artifact@main
+#         with:
+#           name: macos-${{matrix.arch}}-${{matrix.configuration}}
+#           path: |
+#             build/bin/${{matrix.arch}}/${{matrix.configuration}}/alterware-master
 
   deploy:
     name: Deploy artifacts
-    needs: [build-windows, build-linux, build-linux-arm64, build-macos]
+    needs: [build-windows, build-linux, build-linux-arm64]
     runs-on: ubuntu-latest
     if: github.ref_type == 'tag'
     steps:
@@ -284,9 +285,12 @@ jobs:
 
   docker:
     name: Create Docker Image
-    needs: [build-windows, build-linux, build-linux-arm64, build-macos]
+    needs: [build-windows, build-linux, build-linux-arm64]
     runs-on: ubuntu-latest
     if: github.ref_type == 'tag'
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Check out files
         uses: actions/checkout@main
@@ -316,17 +320,18 @@ jobs:
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v4.3.0
 
-      - name: Login to DockerHub
+      - name: Login to GitHub Container Registry
         uses: docker/login-action@v4.6.0
         with:
-          username: ${{ secrets.DOCKERHUB_USER }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - id: meta
         uses: docker/metadata-action@v6.2.0
         with:
           images: |
-            alterware/master-server
+            ghcr.io/2kfi/master-server
           tags: |
             ${{ github.ref_name }}
             latest
