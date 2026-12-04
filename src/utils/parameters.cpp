@@ -41,7 +41,7 @@ namespace utils
 
 		for (auto i = index; i < this->size(); ++i)
 		{
-			if (i != 0)
+			if (i != index)
 			{
 				buffer.append(separator);
 			}

@@ -50,6 +50,21 @@ Requirements for Unix systems:
 - Customization: Modifications to the Premake5.lua script may be required
 - Platform support: Details regarding supported platforms are available in [build.yml](.github/workflows/build.yml). Linux ARM64 should be supported out of the box even if it's not present in the CI scripts
 
+## Local fork notes
+
+This tree is a fork of alterware/master-server on branch `rea-fork`. See `docs/FORK.md` for the
+change log, and `tests/integration.py` for the loopback protocol suite.
+
+Server caps are runtime settings: `AW_MAX_SERVERS_PER_IP` (default 25) and
+`AW_MAX_SERVERS_PER_GAME` (default 10), both `0` = unlimited. See `docs/FORK.md#runtime-limits`.
+
+```bash
+git submodule update --init --recursive
+premake5 --cc=clang gmake2
+make -C build config=release_amd64 -j"$(nproc)"
+python3 tests/integration.py
+```
+
 [docker-link]:            https://www.docker.com
 [premake5-link]:          https://premake.github.io
 [git-link]:               https://git-scm.com

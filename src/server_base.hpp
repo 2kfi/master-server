@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 #include "network/socket.hpp"
 
 
@@ -22,7 +24,7 @@ protected:
 
 private:
 	network::socket socket_{};
-	volatile bool stopped_ = false;
+	std::atomic<bool> stopped_{false};
 
 	void run_socket();
 	[[nodiscard]] bool receive_data();

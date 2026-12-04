@@ -102,6 +102,13 @@ namespace network
 
 	bool socket::sleep(const std::chrono::milliseconds timeout) const
 	{
+#ifndef _WIN32
+		if (this->socket_ >= FD_SETSIZE)
+		{
+			std::this_thread::sleep_for(timeout);
+			return socket_is_ready;
+		}
+#endif
 		fd_set fdr;
 		FD_ZERO(&fdr);
 		FD_SET(this->socket_, &fdr);

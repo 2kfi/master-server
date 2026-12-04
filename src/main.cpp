@@ -6,6 +6,27 @@
 
 namespace
 {
+	constexpr uint16_t DEFAULT_PORT = 20810;
+
+	bool parse_port(const char* text, uint16_t& port)
+	{
+		if (!text || !*text)
+		{
+			return false;
+		}
+
+		errno = 0;
+		char* end = nullptr;
+		const auto value = std::strtol(text, &end, 10);
+		if (errno != 0 || end == text || *end != '\0' || value < 1 || value > 0xFFFF)
+		{
+			return false;
+		}
+
+		port = static_cast<uint16_t>(value);
+		return true;
+	}
+
 	void unsafe_main(const uint16_t port)
 	{
 		crypto_key::get();
@@ -33,9 +54,16 @@ int main(const int argc, const char** argv)
 	console::set_title("AlterWare Master");
 	console::log("AlterWare Master");
 
+	uint16_t port = DEFAULT_PORT;
+	if (argc > 1 && !parse_port(argv[1], port))
+	{
+		console::error("Invalid port '%s' (expected 1-65535)", argv[1]);
+		return 1;
+	}
+
 	try
 	{
-		unsafe_main(argc > 1 ? static_cast<uint16_t>(std::strtol(argv[1], nullptr, 10)) : 20810);
+		unsafe_main(port);
 	}
 	catch (std::exception& e)
 	{

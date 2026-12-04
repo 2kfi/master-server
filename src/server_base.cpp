@@ -6,7 +6,8 @@ namespace
 {
 	bool is_command(const std::string_view& data)
 	{
-		return data.size() > 4 && *reinterpret_cast<const int32_t*>(data.data()) == -1;
+		static constexpr char prefix[4] = {'\xFF', '\xFF', '\xFF', '\xFF'};
+		return data.size() > 4 && std::memcmp(data.data(), prefix, sizeof(prefix)) == 0;
 	}
 
 	int find_separator(const std::string_view& data)
@@ -37,14 +38,14 @@ server_base::server_base(const network::address& bind_addr)
 
 void server_base::run()
 {
-	this->stopped_ = false;
+	this->stopped_.store(false);
 	std::thread thread = std::thread([this]
 	{
 		std::this_thread::sleep_for(30ms);
 		this->run_socket();
 	});
 
-	while (!this->stopped_)
+	while (!this->stopped_.load())
 	{
 		this->run_frame();
 		std::this_thread::sleep_for(100ms);
@@ -58,7 +59,7 @@ void server_base::run()
 
 void server_base::stop()
 {
-	stopped_ = true;
+	stopped_.store(true);
 }
 
 void server_base::send(const network::address& target, const std::string& command, const std::string& data,
@@ -69,7 +70,7 @@ void server_base::send(const network::address& target, const std::string& comman
 
 void server_base::run_socket()
 {
-	while (!this->stopped_)
+	while (!this->stopped_.load())
 	{
 		if (!this->receive_data())
 		{

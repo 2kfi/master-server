@@ -62,7 +62,15 @@ void getservers_command::handle_command(const network::address& target, const st
 			prepared_servers.push({ addr, port });
 		});
 
+	if (prepared_servers.empty())
+	{
+		this->get_server().send(target, "getserversResponse", std::string{"\\EOT\0\0\0", 7});
+		console::log("Sent 0 servers in 1 part for game %s:\t%s", game.c_str(), target.to_string().c_str());
+		return;
+	}
+
 	size_t packet_count = 0;
+	size_t sent_servers = 0;
 	std::string response{};
 
 	while (!prepared_servers.empty())
@@ -72,6 +80,7 @@ void getservers_command::handle_command(const network::address& target, const st
 		response.append(reinterpret_cast<const char*>(&server.address), DPM_PROTOCOL_ADDRESS_LENGTH);
 		response.append(reinterpret_cast<const char*>(&server.port), DPM_PROTOCOL_PORT_LENGTH);
 		prepared_servers.pop();
+		++sent_servers;
 
 		if (response.size() >= MTU || prepared_servers.empty())
 		{
@@ -92,5 +101,5 @@ void getservers_command::handle_command(const network::address& target, const st
 		}
 	}
 
-	console::log("Sent %zu servers in %zu parts for game %s:\t%s", prepared_servers.size(), packet_count, game.c_str(), target.to_string().c_str());
+	console::log("Sent %zu servers in %zu parts for game %s:\t%s", sent_servers, packet_count, game.c_str(), target.to_string().c_str());
 }
