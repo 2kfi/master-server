@@ -1,0 +1,58 @@
+name: Tag release
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - RELEASE_VERSION
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: master-server-tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag-and-dispatch:
+    name: Create version tag and dispatch full build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate release version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < RELEASE_VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "Invalid release version in RELEASE_VERSION: $version" >&2
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Create annotated tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch --tags origin
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "Tag $VERSION already exists; refusing to move or overwrite it." >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "master-server $VERSION"
+          git push origin "$VERSION"
+
+      - name: Dispatch the full release build against the new tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh workflow run build.yml --ref "$VERSION"
