@@ -1,21 +1,27 @@
-[![build](https://github.com/alterware/master-server/workflows/Build/badge.svg)](https://github.com/alterware/master-server/actions)
-
-
 # AlterWare: Master Server
-This is the master server our clients use. It is based on the DP Master Server (ID Tech) protocol
+
+[![Build and test](https://github.com/2kfi/master-server/actions/workflows/ci.yml/badge.svg)](https://github.com/2kfi/master-server/actions/workflows/ci.yml)
+[![Release build](https://github.com/2kfi/master-server/actions/workflows/build.yml/badge.svg)](https://github.com/2kfi/master-server/actions/workflows/build.yml)
+
+This is the master server used by the AlterWare clients. It implements the DP Master Server
+(ID Tech) protocol. This repository is a maintained fork of
+[alterware/master-server](https://github.com/alterware/master-server); see [docs/FORK.md](docs/FORK.md)
+for the fork changes, runtime limits, tests, and release notes.
 
 ## Usage
-Run using [Docker][docker-link]
 
-```
+Run using Docker:
+
+```bash
 docker run -p 20810:20810/udp -e AW_STATS_LOCATION=<UTF-8 C-string> alterware/master-server:latest
 ```
 
-When setting the `AW_STATS_LOCATION` environment variable, you may want the container to write stats to a file or directory on the host system. In this case, you must **mount a directory from the host** into the container and ensure it has write permissions.
+When `AW_STATS_LOCATION` points to a host path, mount a writable host directory into the
+container first.
 
-or run as a systemd service
+The server can also run as a systemd service. An example unit is:
 
-```
+```ini
 [Unit]
 Description=AlterWare Master Server
 After=network.target
@@ -25,7 +31,6 @@ Type=simple
 ExecStart=<working dir>/alterware-master
 WorkingDirectory=<working dir>
 Environment="AW_STATS_LOCATION=/var/www/<domain name>/html/stats.json"
-StandardOutput=null
 Restart=on-failure
 RestartSec=10
 KillMode=process
@@ -36,36 +41,47 @@ Group=<group name>
 WantedBy=multi-user.target
 ```
 
-## Build
-- Install [Premake5][premake5-link] and add it to your system PATH
-- Clone this repository using [Git][git-link]
-- Update the submodules using ``git submodule update --init --recursive``
-- Run Premake with either of these two options ``premake5 vs2022`` (Windows) or ``premake5 gmake`` (Linux/macOS)
-
-**IMPORTANT**
-Requirements for Unix systems:
-- Compilation: Please use Clang as the preferred compiler
-- Dependencies: Ensure the LLVM C++ Standard library is installed
-- Alternative compilers: If you opt for a different compiler such as GCC, use the [Mold][mold-link] linker
-- Customization: Modifications to the Premake5.lua script may be required
-- Platform support: Details regarding supported platforms are available in [build.yml](.github/workflows/build.yml). Linux ARM64 should be supported out of the box even if it's not present in the CI scripts
-
-## Local fork notes
-
-This tree is a fork of alterware/master-server on branch `rea-fork`. See `docs/FORK.md` for the
-change log, and `tests/integration.py` for the loopback protocol suite.
-
-Server caps are runtime settings: `AW_MAX_SERVERS_PER_IP` (default 25) and
-`AW_MAX_SERVERS_PER_GAME` (default 10), both `0` = unlimited. See `docs/FORK.md#runtime-limits`.
+## Build (Linux)
 
 ```bash
+git clone https://github.com/2kfi/master-server.git
+cd master-server
 git submodule update --init --recursive
 premake5 --cc=clang gmake2
 make -C build config=release_amd64 -j"$(nproc)"
-python3 tests/integration.py
 ```
 
-[docker-link]:            https://www.docker.com
-[premake5-link]:          https://premake.github.io
-[git-link]:               https://git-scm.com
-[mold-link]:              https://github.com/rui314/mold
+The CI workflow installs Premake 5.0.0-beta8 and builds the Linux server before running the loopback
+protocol integration tests. Clang is the preferred compiler for this fork's `gmake2` configuration.
+See [the build workflow](.github/workflows/build.yml) for the supported Windows, Linux, and macOS
+build matrix.
+
+## Tests
+
+```bash
+python3 tests/integration.py
+python3 tests/integration.py --binary <path-to-server>
+```
+
+The 12-case loopback suite starts the real server on localhost and checks protocol behavior,
+validation, malformed packets, and the configurable server limits. It needs no game client and
+does not contact external servers.
+
+## Runtime limits
+
+- `AW_MAX_SERVERS_PER_IP`: default `25`; `0` disables the per-IP cap.
+- `AW_MAX_SERVERS_PER_GAME`: default `10`; `0` disables the per-game cap.
+
+See [docs/FORK.md](docs/FORK.md#runtime-limits) for the exact policy and test coverage.
+
+## Releases
+
+The next release version is maintained in `RELEASE_VERSION`. Updating that file on `master`
+creates an annotated version tag and dispatches the full build workflow against that tag.
+Tag builds run the cross-platform build matrix; the deployment and Docker publishing jobs also
+require the corresponding repository secrets to be configured.
+
+[docker-link]: https://www.docker.com
+[premake5-link]: https://premake.github.io
+[git-link]: https://git-scm.com
+[mold-link]: https://github.com/rui314/mold
