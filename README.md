@@ -56,7 +56,7 @@ make -C build config=release_amd64 -j"$(nproc)"
 The CI workflow installs Premake 5.0.0-beta8 and builds the Linux server before running the loopback
 protocol integration tests. Clang is the preferred compiler for this fork's `gmake2` configuration.
 See [the build workflow](.github/workflows/build.yml) for the supported Windows and Linux
-build matrix. macOS jobs are currently commented out while the macOS runner/build issue is investigated.
+build matrix. macOS jobs are currently commented out while the macOS runner/build issue is investigated. Tag builds publish their archives to GitHub Releases and the fork's image to GHCR.
 
 ## Tests
 
