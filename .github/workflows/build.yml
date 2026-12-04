@@ -254,34 +254,71 @@ jobs:
 #           path: |
 #             build/bin/${{matrix.arch}}/${{matrix.configuration}}/alterware-master
 
-  deploy:
-    name: Deploy artifacts
+  release:
+    name: Publish GitHub release
     needs: [build-windows, build-linux, build-linux-arm64]
     runs-on: ubuntu-latest
     if: github.ref_type == 'tag'
+    permissions:
+      contents: write
     steps:
-      - name: Setup main environment
-        run: echo "ALTERWARE_MASTER_SERVER_PATH=${{ secrets.ALTERWARE_MASTER_SERVER_SSH_PATH  }}" >> $GITHUB_ENV
-
-      - name: Download Release binaries
+      - name: Download build artifacts
         uses: actions/download-artifact@main
         with:
-          name: linux-amd64-release
+          path: release-artifacts
 
-      - name: Install SSH key
-        uses: shimataro/ssh-key-action@v2.8.1
-        with:
-          key: ${{ secrets.ALTERWARE_MASTER_SERVER_SSH_PRIVATE_KEY }}
-          known_hosts: 'just-a-placeholder-so-we-dont-get-errors'
+      - name: Package release assets
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zip
+          mkdir -p release-assets
 
-      - name: Add known hosts
-        run: ssh-keyscan -H ${{ secrets.ALTERWARE_MASTER_SERVER_SSH_ADDRESS }} >> ~/.ssh/known_hosts
+          for dir in release-artifacts/*/; do
+            [[ -d "$dir" ]] || continue
+            name="${dir%/}"
+            name="${name##*/}"
+            case "$name" in
+              windows-*)
+                (cd "$dir" && zip -9 -qr "$GITHUB_WORKSPACE/release-assets/$name.zip" .)
+                ;;
+              linux-amd64-release|linux-arm64-release)
+                tar -C "$dir" -czf "release-assets/$name.tar.gz" .
+                ;;
+              linux-project-files)
+                # Build-system intermediates are not release deliverables.
+                ;;
+              *)
+                echo "Skipping non-release artifact: $name"
+                ;;
+            esac
+          done
 
-      - name: Upload release binary
-        run: rsync -avz alterware-master ${{ secrets.ALTERWARE_MASTER_SERVER_SSH_USER }}@${{ secrets.ALTERWARE_MASTER_SERVER_SSH_ADDRESS }}:${{ env.ALTERWARE_MASTER_SERVER_PATH }}/
+          compgen -G 'release-assets/*.zip' >/dev/null || {
+            echo "No Windows release archives were created" >&2
+            exit 1
+          }
+          compgen -G 'release-assets/*.tar.gz' >/dev/null || {
+            echo "No Linux release archives were created" >&2
+            exit 1
+          }
+          (cd release-assets && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
+          ls -lh release-assets
 
-      - name: Publish changes
-        run: ssh ${{ secrets.ALTERWARE_MASTER_SERVER_SSH_USER }}@${{ secrets.ALTERWARE_MASTER_SERVER_SSH_ADDRESS }} ${{ secrets.ALTERWARE_SSH_SERVER_PUBLISH_COMMAND }}
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "master-server $TAG" \
+              --generate-notes
+          fi
 
   docker:
     name: Create Docker Image
