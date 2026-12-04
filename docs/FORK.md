@@ -95,8 +95,9 @@ sync so local patches remain visible in diffs.
 The `0.0.3` release follows the merged fork maintenance work on `master`. It includes the
 protocol/server correctness fixes listed above, runtime-configurable server caps, and the
 loopback integration suite. The master branch passed its Linux build and all 12 integration tests
-in GitHub Actions on 2026-12-04. The full build workflow separately exercises Windows x86/x64,
-Linux amd64/arm64, and macOS amd64/arm64.
+in GitHub Actions on 2026-12-04. The full build workflow exercises Windows x86/x64 and Linux
+amd64/arm64. The macOS matrix is commented out after the `0.0.3` run stalled on the macOS
+ARM64 job; it can be re-enabled once that runner/build path is fixed.
 
 The release version is kept in the root `RELEASE_VERSION` file. Updating that file on `master`
 causes `.github/workflows/tag-release.yml` to validate the semantic version, create an annotated
