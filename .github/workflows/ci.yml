@@ -1,0 +1,52 @@
+name: Build and test
+
+on:
+  push:
+    branches:
+      - "*"
+  pull_request:
+    branches:
+      - "*"
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and run the loopback tests
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out files
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install premake
+        run: |
+          # The repository is generated with premake 5.0.0-beta2. Newer releases reject the
+          # upstream "FatalCompileWarnings" setting in premake5.lua.
+          curl -fsSL -o premake5.tar.gz \
+            https://github.com/premake/premake-core/releases/download/v5.0.0-beta2/premake-5.0.0-beta2-linux.tar.gz
+          tar -xzf premake5.tar.gz
+          sudo install -m 0755 premake5 /usr/local/bin/premake5
+          premake5 --version
+
+      - name: Generate the makefiles
+        run: premake5 --cc=clang gmake2
+
+      - name: Build the server
+        run: make -C build config=release_amd64 -j"$(nproc)"
+
+      - name: Run the loopback protocol tests
+        run: python3 tests/integration.py
+
+      - name: Upload the server binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: alterware-master-linux-amd64
+          path: build/bin/amd64/release/alterware-master
+          if-no-files-found: error
