@@ -148,3 +148,15 @@ user*.bat
 
 # Premake binary
 #premake5.exe
+# Runtime artifacts
+private.key
+public.key
+kill.txt
+stats.json
+
+# Local build tooling
+../tools/premake/
+
+# Python bytecode
+__pycache__/
+*.pyc

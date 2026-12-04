@@ -63,7 +63,7 @@ namespace network
 		// According to: https://en.wikipedia.org/wiki/Private_network
 
 		uint8_t bytes[4];
-		*reinterpret_cast<uint32_t*>(&bytes) = this->address_.sin_addr.s_addr;
+		std::memcpy(bytes, &this->address_.sin_addr.s_addr, sizeof(bytes));
 
 		// 10.X.X.X
 		if (bytes[0] == 10)

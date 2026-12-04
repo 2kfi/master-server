@@ -260,7 +260,9 @@ namespace utils::cryptography
 		const auto hash = sha1::compute(this->get_public_key());
 		if (hash.size() >= 8)
 		{
-			return *reinterpret_cast<const uint64_t*>(hash.data());
+			uint64_t value{};
+			std::memcpy(&value, hash.data(), sizeof(value));
+			return value;
 		}
 
 		return 0;

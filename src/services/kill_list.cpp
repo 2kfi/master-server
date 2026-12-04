@@ -52,7 +52,7 @@ void kill_list::add_to_kill_list(const kill_list_entry& add)
 
 void kill_list::remove_from_kill_list(const network::address& remove)
 {
-	this->remove_from_kill_list(remove.to_string());
+	this->remove_from_kill_list(remove.to_string(false));
 }
 
 void kill_list::remove_from_kill_list(const std::string& remove)
@@ -94,6 +94,11 @@ void kill_list::reload_from_disk()
 		entries.clear();
 		while (std::getline(string_stream, line))
 		{
+			if (line.empty())
+			{
+				continue;
+			}
+
 			if (line[0] == '#')
 			{
 				// comments or ignored line
@@ -120,9 +125,14 @@ void kill_list::reload_from_disk()
 			}
 
 			// Double line breaks from windows' \r\n
-			if (ip[ip.size() - 1] == '\r')
+			if (!ip.empty() && ip[ip.size() - 1] == '\r')
 			{
 				ip.pop_back();
+			}
+
+			if (ip.empty())
+			{
+				continue;
 			}
 
 			entries.emplace(ip, kill_list_entry(ip, comment));

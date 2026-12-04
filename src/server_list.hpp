@@ -1,9 +1,10 @@
 #pragma once
 
 #include "game_server.hpp"
+#include "limits.hpp"
 #include "network_list.hpp"
 
-class server_list : public network_list<game_server, 25>
+class server_list : public network_list<game_server, 0>
 {
 public:
 	void find_registered_servers(game_type game, int protocol, const access_func& accessor);

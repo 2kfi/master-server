@@ -68,7 +68,8 @@ namespace console
 			const int count = vsnprintf(buffer, sizeof(buffer), message, *ap);
 
 			if (count < 0) return {};
-			return {buffer, static_cast<size_t>(count)};
+			const auto length = std::min(static_cast<size_t>(count), sizeof(buffer) - 1);
+			return {buffer, length};
 		}
 
 #ifdef _WIN32
