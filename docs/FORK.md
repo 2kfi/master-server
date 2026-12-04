@@ -101,8 +101,9 @@ Linux amd64/arm64, and macOS amd64/arm64.
 The release version is kept in the root `RELEASE_VERSION` file. Updating that file on `master`
 causes `.github/workflows/tag-release.yml` to validate the semantic version, create an annotated
 tag, and dispatch `.github/workflows/build.yml` against that tag. The tag build must pass before
-its deployment and Docker jobs can complete. Those publishing steps require the relevant
-`ALTERWARE_MASTER_SERVER_*`, `ALTERWARE_SSH_SERVER_PUBLISH_COMMAND`, and Docker Hub secrets.
+its deployment and Docker publishing jobs can complete. Deployment requires the relevant
+`ALTERWARE_MASTER_SERVER_*` and `ALTERWARE_SSH_SERVER_PUBLISH_COMMAND` secrets. The fork's image is published to
+`ghcr.io/2kfi/master-server` using the workflow's `GITHUB_TOKEN`.
 
 A manually cancelled matrix job should be retried and checked before treating the full build matrix
 as green. CI's loopback protocol tests and the release build matrix are separate checks.
