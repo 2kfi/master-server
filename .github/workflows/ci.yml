@@ -27,12 +27,23 @@ jobs:
 
       - name: Install premake
         run: |
-          # The repository is generated with premake 5.0.0-beta8: the script uses the
-          # "multiprocessorcompile" setting, which older releases do not have.
+          # Use the system premake5 from the runner (Ubuntu 22.04 has 5.0.0-beta2 in apt,
+          # but we need 5.0.0-beta8 for the "multiprocessorcompile" setting).
+          # Download the GitHub release asset that is built against an older GLIBC.
           curl -fsSL -o premake5.tar.gz \
             https://github.com/premake/premake-core/releases/download/v5.0.0-beta8/premake-5.0.0-beta8-linux.tar.gz
           tar -xzf premake5.tar.gz
           sudo install -m 0755 premake5 /usr/local/bin/premake5
+          # Check GLIBC compatibility - if it fails, fall back to building from source
+          if ! premake5 --version 2>/dev/null; then
+            echo "Binary premake5 incompatible with runner GLIBC, building from source..."
+            curl -fsSL -o premake-source.tar.gz \
+              https://github.com/premake/premake-core/archive/refs/tags/v5.0.0-beta8.tar.gz
+            tar -xzf premake-source.tar.gz
+            cd premake-core-5.0.0-beta8
+            make -f Bootstrap.mak linux
+            sudo install -m 0755 bin/release/premake5 /usr/local/bin/premake5
+          fi
           premake5 --version
 
       - name: Generate the makefiles
