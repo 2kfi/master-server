@@ -101,9 +101,7 @@ ARM64 job; it can be re-enabled once that runner/build path is fixed.
 
 The release version is kept in the root `RELEASE_VERSION` file. Updating that file on `master`
 causes `.github/workflows/tag-release.yml` to validate the semantic version, create an annotated
-tag, and dispatch `.github/workflows/build.yml` against that tag. The tag build must pass before
-its deployment and Docker publishing jobs can complete. Deployment requires the relevant
-`ALTERWARE_MASTER_SERVER_*` and `ALTERWARE_SSH_SERVER_PUBLISH_COMMAND` secrets. The fork's image is published to
+tag, and dispatch `.github/workflows/build.yml` against that tag. The tag build publishes Windows and Linux archives plus `SHA256SUMS.txt` as GitHub Release assets. There is no SSH deployment job in this fork. The container image is published to
 `ghcr.io/2kfi/master-server` using the workflow's `GITHUB_TOKEN`.
 
 A manually cancelled matrix job should be retried and checked before treating the full build matrix
