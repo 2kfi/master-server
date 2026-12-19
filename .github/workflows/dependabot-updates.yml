@@ -36,7 +36,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ECOSYSTEM: ${{ github.event.inputs.ecosystem || 'all' }}
-          TARGET_BRANCH: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -61,6 +60,5 @@ jobs:
               "/repos/${GITHUB_REPOSITORY}/dependabot/updates" \
               -f "package_ecosystem=$package_ecosystem" \
               -f "directory=/" \
-              -f "target_branch=$TARGET_BRANCH" \
               --jq '{job_id, status, package_ecosystem, directories, target_branch, html_url, pull_requests, errors}'
           done
