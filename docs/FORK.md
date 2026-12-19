@@ -66,7 +66,7 @@ same way.
 
 | # | Defect | Effect | Verified by |
 | --- | --- | --- | --- |
-| 1 | `getservers` never replied when no servers were registered | Clients waited for the full timeout on an empty master instead of receiving `getserversResponse \\EOT` | `test_empty_getservers` |
+| 1 | `getservers` never replied when no servers were registered | Clients waited for the full timeout on an empty master instead of receiving `getserversResponse \EOT` | `test_empty_getservers` |
 | 2 | Port argument accepted anything: `abc` → 0, `70000` → 4464, negatives wrapped | Server bound an unintended port and reported success | `test_invalid_port_argument` |
 | 3 | `stopped_` was `volatile bool`, written by one thread and read by another | Data race (undefined behaviour) on every shutdown | code review; shutdown exercised by every test |
 | 4 | `console::format` constructed a string of the length `vsnprintf` *would* need, not the length written | Heap/stack overread for formatted messages longer than 4 KiB (e.g. long server names in `%.*s` logs) | code review |
