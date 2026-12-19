@@ -1,12 +1,31 @@
 version: 2
 updates:
+  # Track the source revisions pinned by Git submodules.
   - package-ecosystem: gitsubmodule
     directory: "/"
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: "Asia/Amman"
+    open-pull-requests-limit: 5
 
+  # Keep CI, build, and release workflow actions current.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: "Asia/Amman"
+    open-pull-requests-limit: 5
 
+  # Track the Ubuntu base image used by the container build.
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: "Asia/Amman"
+    open-pull-requests-limit: 5
