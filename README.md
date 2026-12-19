@@ -71,6 +71,10 @@ The 12-case loopback suite starts the real server on localhost and checks protoc
 
 Set either variable to `0` to disable that limit. Values are read once at process startup. Invalid values fall back to the default. See [Fork notes](docs/FORK.md#runtime-limits) for the enforcement details.
 
+## Dependency updates
+
+Dependabot checks Git submodules, GitHub Actions, and the Docker base image weekly on Monday at 06:00 (Asia/Amman). To request an immediate check, open **Actions → Trigger Dependabot updates → Run workflow** and choose an ecosystem or `all`. The workflow requests a version-update job from GitHub for each selected entry.
+
 ## Documentation
 
 - [Operator guide](docs/OPERATIONS.md) — deployment, storage, firewall, limits, logs, and upgrades.
