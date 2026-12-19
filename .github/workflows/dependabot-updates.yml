@@ -1,0 +1,66 @@
+name: Trigger Dependabot updates
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - ".github/dependabot.yml"
+      - ".github/workflows/dependabot-updates.yml"
+  workflow_dispatch:
+    inputs:
+      ecosystem:
+        description: Dependency ecosystem to check
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - gitsubmodule
+          - github-actions
+          - docker
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependabot-updates-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    name: Request Dependabot version updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger selected ecosystems
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ECOSYSTEM: ${{ github.event.inputs.ecosystem || 'all' }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          case "$ECOSYSTEM" in
+            all)
+              ecosystems=(gitsubmodule github-actions docker)
+              ;;
+            gitsubmodule|github-actions|docker)
+              ecosystems=("$ECOSYSTEM")
+              ;;
+            *)
+              echo "Unsupported ecosystem: $ECOSYSTEM" >&2
+              exit 2
+              ;;
+          esac
+
+          for package_ecosystem in "${ecosystems[@]}"; do
+            echo "Requesting Dependabot update: $package_ecosystem"
+            gh api --method POST \
+              -H "Accept: application/vnd.github+json" \
+              "/repos/${GITHUB_REPOSITORY}/dependabot/updates" \
+              -f "package_ecosystem=$package_ecosystem" \
+              -f "directory=/" \
+              -f "target_branch=$TARGET_BRANCH" \
+              --jq '{job_id, status, package_ecosystem, directories, target_branch, html_url, pull_requests, errors}'
+          done
