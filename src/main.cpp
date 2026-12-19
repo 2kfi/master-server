@@ -51,8 +51,8 @@ namespace
 
 int main(const int argc, const char** argv)
 {
-	console::set_title("AlterWare Master");
-	console::log("AlterWare Master");
+	console::set_title("DP Master Server");
+	console::log("DP Master Server");
 
 	uint16_t port = DEFAULT_PORT;
 	if (argc > 1 && !parse_port(argv[1], port))

@@ -1,49 +1,43 @@
-# AlterWare: Master Server
+![DPMS mark](assets/brand/dpms-mark.svg)
+
+# DP Master Server
+
+**DPMS** is a maintained C++20 implementation of the ID Tech DP master-server protocol. It provides server discovery for compatible game clients over UDP.
 
 [![Build and test](https://github.com/2kfi/master-server/actions/workflows/ci.yml/badge.svg)](https://github.com/2kfi/master-server/actions/workflows/ci.yml)
 [![Release build](https://github.com/2kfi/master-server/actions/workflows/build.yml/badge.svg)](https://github.com/2kfi/master-server/actions/workflows/build.yml)
 
-This is the master server used by the AlterWare clients. It implements the DP Master Server
-(ID Tech) protocol. This repository is a maintained fork of
-[alterware/master-server](https://github.com/alterware/master-server); see [docs/FORK.md](docs/FORK.md)
-for the fork changes, runtime limits, tests, and release notes.
+This repository is an independently maintained fork of [alterware/master-server](https://github.com/alterware/master-server). Upstream attribution and the history of downstream changes are preserved in [Fork notes](docs/FORK.md). This repository's DPMS name and mark identify this fork; they do not indicate an official upstream release.
 
-## Usage
+## Features
 
-Run using Docker:
+- DP master-server protocol over UDP.
+- Server heartbeat, challenge, registration, and discovery flow.
+- Runtime-configurable per-IP and per-game registration limits.
+- Deterministic eviction when a per-game limit is reached.
+- Loopback integration tests that exercise the real server binary.
+- Linux and Windows release builds, plus multi-architecture Linux container images.
+
+## Quick start with Docker
+
+Create a persistent volume for the statistics file:
 
 ```bash
-docker run -p 20810:20810/udp -e AW_STATS_LOCATION=<UTF-8 C-string> ghcr.io/2kfi/master-server:latest
+docker volume create dpms-data
+
+docker run -d \
+  --name dpms \
+  --restart unless-stopped \
+  -p 20810:20810/udp \
+  -v dpms-data:/data \
+  ghcr.io/2kfi/master-server:0.0.3
 ```
 
-When `AW_STATS_LOCATION` points to a host path, mount a writable host directory into the
-container first.
+The image defaults `AW_STATS_LOCATION` to `/data/stats.json`. The mounted volume is initialized with permissions for the unprivileged container user. See the [operator guide](docs/OPERATIONS.md) for port changes, limits, systemd deployment, logs, and maintenance.
 
-The fork publishes its own multi-architecture image to [GitHub Container Registry](https://github.com/2kfi/master-server/pkgs/container/master-server). Use `ghcr.io/2kfi/master-server:0.0.3` to pin a release or `ghcr.io/2kfi/master-server:latest` for the current build.
+Use `ghcr.io/2kfi/master-server:latest` to follow the latest published image, or pin a version such as `0.0.3` for repeatable deployments. Images are published to [GitHub Container Registry](https://github.com/2kfi/master-server/pkgs/container/master-server).
 
-The server can also run as a systemd service. An example unit is:
-
-```ini
-[Unit]
-Description=AlterWare Master Server
-After=network.target
-
-[Service]
-Type=simple
-ExecStart=<working dir>/alterware-master
-WorkingDirectory=<working dir>
-Environment="AW_STATS_LOCATION=/var/www/<domain name>/html/stats.json"
-Restart=on-failure
-RestartSec=10
-KillMode=process
-User=<username>
-Group=<group name>
-
-[Install]
-WantedBy=multi-user.target
-```
-
-## Build (Linux)
+## Build on Linux
 
 ```bash
 git clone https://github.com/2kfi/master-server.git
@@ -53,37 +47,36 @@ premake5 --cc=clang gmake2
 make -C build config=release_amd64 -j"$(nproc)"
 ```
 
-The CI workflow installs Premake 5.0.0-beta8 and builds the Linux server before running the loopback
-protocol integration tests. Clang is the preferred compiler for this fork's `gmake2` configuration.
-See [the build workflow](.github/workflows/build.yml) for the supported Windows and Linux
-build matrix. macOS jobs are currently commented out while the macOS runner/build issue is investigated. Tag builds publish their archives to GitHub Releases and the fork's image to GHCR.
+The CI workflow installs Premake 5.0.0-beta8 and builds the Linux server before running the loopback protocol tests. Clang is the preferred compiler for this fork's `gmake2` configuration. See [build.yml](.github/workflows/build.yml) for the supported Windows and Linux build matrix. The macOS matrix is currently disabled while its runner/build issue is investigated.
+
+The packaged executable remains named `alterware-master` to preserve compatibility with existing scripts and deployment paths. The user-facing project identity is DP Master Server.
 
 ## Tests
+
+Run the integration suite against the build:
 
 ```bash
 python3 tests/integration.py
 python3 tests/integration.py --binary <path-to-server>
 ```
 
-The 12-case loopback suite starts the real server on localhost and checks protocol behavior,
-validation, malformed packets, and the configurable server limits. It needs no game client and
-does not contact external servers.
+The 12-case loopback suite starts the real server on localhost and checks protocol behavior, registration, malformed packets, and configurable server limits. It requires no game client and does not contact external servers.
 
 ## Runtime limits
 
-- `AW_MAX_SERVERS_PER_IP`: default `25`; `0` disables the per-IP cap.
-- `AW_MAX_SERVERS_PER_GAME`: default `10`; `0` disables the per-game cap.
+| Environment variable | Default | Meaning |
+| --- | ---: | --- |
+| `AW_MAX_SERVERS_PER_IP` | `25` | Maximum server entries from one source IP across games. |
+| `AW_MAX_SERVERS_PER_GAME` | `10` | Maximum entries for one game from one source IP. |
 
-See [docs/FORK.md](docs/FORK.md#runtime-limits) for the exact policy and test coverage.
+Set either variable to `0` to disable that limit. Values are read once at process startup. Invalid values fall back to the default. See [Fork notes](docs/FORK.md#runtime-limits) for the enforcement details.
 
-## Releases
+## Documentation
 
-The next release version is maintained in `RELEASE_VERSION`. Updating that file on `master`
-creates an annotated version tag and dispatches the full build workflow against that tag.
-Tag builds run the cross-platform build matrix; the deployment and Docker publishing jobs also
-require the corresponding repository secrets to be configured.
+- [Operator guide](docs/OPERATIONS.md) — deployment, storage, firewall, limits, logs, and upgrades.
+- [Brand guide](docs/BRANDING.md) — project name, logo, visual system, and attribution rules.
+- [Fork notes](docs/FORK.md) — upstream provenance, downstream fixes, test coverage, and known gaps.
 
-[docker-link]: https://www.docker.com
-[premake5-link]: https://premake.github.io
-[git-link]: https://git-scm.com
-[mold-link]: https://github.com/rui314/mold
+## License
+
+The project is distributed under the GNU General Public License v3.0; see [LICENSE](LICENSE). The fork retains the upstream history and attribution described in [docs/FORK.md](docs/FORK.md).

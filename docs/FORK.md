@@ -4,6 +4,17 @@ This tree is a maintained fork of [alterware/master-server](https://github.com/a
 branched as `rea-fork` from upstream commit `4b2a09a` (the state of the submodule pins at fork
 time). It remains GPLv3; see `LICENSE`.
 
+## Project identity
+
+This repository is presented as **DP Master Server (DPMS)**, an independent downstream identity
+for this maintained fork. It is not presented as the official AlterWare distribution. The
+upstream project remains credited above, and inherited copyright and license notices are retained.
+See [the brand guide](BRANDING.md) for the new mark and usage rules.
+
+The executable and container image keep their existing names (`alterware-master` and
+`ghcr.io/2kfi/master-server`) for compatibility with scripts and deployments. Those package
+identifiers do not change the user-facing DPMS identity.
+
 The clean-room DP implementation (`dpmaster/` in [2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit))
 is **not** merged into this fork. It stays useful as a second opinion on protocol behaviour, but
 this fork is now the tree that gets server fixes.
@@ -34,8 +45,8 @@ The suite starts the real binary on a loopback UDP port and speaks raw DP packet
 empty `getservers`, `getbots`, malformed input resilience, the full heartbeat → `getinfo` →
 `infoResponse` registration handshake, wrong-challenge rejection, kill-list enforcement,
 port-argument validation, and the runtime server limits (per-IP rejection, unlimited mode,
-deterministic per-game eviction, per-game isolation and invalid-value fallback). It needs no game
-client and no network beyond loopback.
+deterministic per-game eviction, per-game isolation and invalid-value fallback). It needs no
+game client and no network beyond loopback.
 
 ## Runtime limits
 
@@ -55,7 +66,7 @@ same way.
 
 | # | Defect | Effect | Verified by |
 | --- | --- | --- | --- |
-| 1 | `getservers` never replied when no servers were registered | Clients waited for the full timeout on an empty master instead of receiving `getserversResponse \EOT` | `test_empty_getservers` |
+| 1 | `getservers` never replied when no servers were registered | Clients waited for the full timeout on an empty master instead of receiving `getserversResponse \\EOT` | `test_empty_getservers` |
 | 2 | Port argument accepted anything: `abc` → 0, `70000` → 4464, negatives wrapped | Server bound an unintended port and reported success | `test_invalid_port_argument` |
 | 3 | `stopped_` was `volatile bool`, written by one thread and read by another | Data race (undefined behaviour) on every shutdown | code review; shutdown exercised by every test |
 | 4 | `console::format` constructed a string of the length `vsnprintf` *would* need, not the length written | Heap/stack overread for formatted messages longer than 4 KiB (e.g. long server names in `%.*s` logs) | code review |
